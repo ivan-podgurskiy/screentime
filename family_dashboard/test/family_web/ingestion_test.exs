@@ -45,7 +45,10 @@ defmodule FamilyWeb.IngestionTest do
     assert send_batch(conn, token, body) |> json_response(200)
     assert Repo.one!(UsageSession).device_id == device.id
 
-    assert Analytics.report(other.family_id, %{from: ~D[2026-11-26], to: ~D[2026-11-26]}).device_seconds ==
+    assert Analytics.report(Family.Scope.for_member(other), %{
+             from: ~D[2026-11-26],
+             to: ~D[2026-11-26]
+           }).device_seconds ==
              0
   end
 
@@ -90,7 +93,13 @@ defmodule FamilyWeb.IngestionTest do
 
     assert send_batch(conn, token, %{"sessions" => [long, later]}) |> json_response(200)
     assert Repo.aggregate(UsageSession, :count) == 2
-    report = Analytics.report(family.id, %{from: ~D[2026-11-26], to: ~D[2026-11-26]})
+
+    report =
+      Analytics.report(
+        Family.Scope.for_member(Repo.get_by!(Family.Member, family_id: family.id)),
+        %{from: ~D[2026-11-26], to: ~D[2026-11-26]}
+      )
+
     assert report.device_seconds == 86400
   end
 

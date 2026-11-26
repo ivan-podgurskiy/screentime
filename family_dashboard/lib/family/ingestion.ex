@@ -34,6 +34,14 @@ defmodule Family.Ingestion do
           :usage_updated
         )
 
+    if match?({:ok, _}, result),
+      do:
+        Phoenix.PubSub.broadcast(
+          Family.PubSub,
+          "member:#{device.member_id}:usage",
+          :usage_updated
+        )
+
     result
   end
 

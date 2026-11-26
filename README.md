@@ -16,10 +16,12 @@ uses explicitly labeled synthetic data; separate child Apple Accounts are not
 assumed accessible. Complete the documented physical-device gate before
 expanding real collection. No Apple security permissions are bypassed.
 
-Quick start: `python3 scripts/family_init.py`, set a household password in the
+Quick start: `python3 scripts/family_init.py`, keep the generated initial adult password in the
 private `.env`, run `docker compose up --build -d`, then
 `docker compose exec dashboard bin/family_dashboard rpc 'Family.Households.seed_demo()'`.
-Open <http://localhost:4000>. See the setup guide for full requirements and tests.
+Open <http://localhost:4000> and sign in as Alex with PROFILE_BOOTSTRAP_PASSWORD.
+Adults see themselves and children; children see only themselves.
+See the setup guide for profile management, existing-checkout upgrade and tests.
 
 ---
 

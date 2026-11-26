@@ -8,10 +8,18 @@ defmodule FamilyWeb.SessionHTML do
         <div class="brand-mark">t</div>
         <p class="eyebrow">TOGETHER / FAMILY SCREEN TIME</p>
         <h1>A little insight.<br />A better balance.</h1>
-        <p>Your family's digital day, in one private place.</p>
-        <form method="post" action="/login" class="login-form">
-          <input type="hidden" name="_csrf_token" value={get_csrf_token()} />
-          <label for="password">Household password</label>
+        <p>Sign in to your personal family profile.</p>
+        <.form for={@form} id="login-form" method="post" action="/login" class="login-form">
+          <label for="profile-name">Profile name</label>
+          <input
+            id="profile-name"
+            name="name"
+            value={@form[:name].value}
+            autocomplete="username"
+            required
+            maxlength="100"
+          />
+          <label for="password">Personal password</label>
           <input
             id="password"
             name="password"
@@ -21,9 +29,9 @@ defmodule FamilyWeb.SessionHTML do
             minlength="12"
           />
           <p :if={@error} role="alert" class="error">{@error}</p>
-          <button class="primary-button" type="submit">Open family dashboard</button>
-        </form>
-        <p class="login-note">Local-first. Your data stays on your hardware.</p>
+          <button class="primary-button" type="submit">Open my dashboard</button>
+        </.form>
+        <p class="login-note">Adults see themselves and children. Children see only themselves.</p>
       </section>
     </main>
     """

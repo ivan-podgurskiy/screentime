@@ -21,6 +21,7 @@ defmodule FamilyWeb.Router do
   scope "/", FamilyWeb do
     pipe_through :browser
     get "/login", SessionController, :new
+    get "/session", SessionController, :status
     post "/login", SessionController, :create
     delete "/logout", SessionController, :delete
   end
@@ -30,6 +31,7 @@ defmodule FamilyWeb.Router do
 
     live_session :household, on_mount: [{FamilyWeb.Auth, :default}] do
       live "/", DashboardLive
+      live "/profiles", ProfilesLive
     end
   end
 

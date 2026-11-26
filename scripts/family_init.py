@@ -9,5 +9,5 @@ try:
 except FileExistsError:
     raise SystemExit(".env already exists; left unchanged")
 with os.fdopen(fd, "w") as file:
-    file.write(f"PGPASSWORD={secrets.token_urlsafe(32)}\nSECRET_KEY_BASE={secrets.token_urlsafe(64)}\nDASHBOARD_PASSWORD={secrets.token_urlsafe(24)}\nFAMILY_SLUG=demo\n")
-print("Created private .env. Set DASHBOARD_PASSWORD to your chosen password before starting.")
+    file.write(f"PGPASSWORD={secrets.token_urlsafe(32)}\nSECRET_KEY_BASE={secrets.token_urlsafe(64)}\nPROFILE_BOOTSTRAP_PASSWORD={secrets.token_urlsafe(24)}\nFAMILY_SLUG=demo\n")
+print("Created private .env. The first demo adult signs in as Alex using PROFILE_BOOTSTRAP_PASSWORD.")

@@ -1,10 +1,12 @@
 defmodule Family.Analytics do
   @moduledoc "Half-open UTC intervals, clipped into household-local calendar buckets."
   import Ecto.Query
-  alias Family.{Repo, Household, Member, Device, App, UsageSession}
+  alias Family.{Repo, Member, Device, App, UsageSession, Scope}
 
-  def report(family_id, filters) do
-    family = Repo.get!(Household, family_id)
+  def report(%Scope{} = scope, filters) do
+    family = scope.family
+    family_id = family.id
+    member_ids = Scope.member_ids(scope)
     first = midnight(filters.from, family.timezone)
     last = midnight(Date.add(filters.to, 1), family.timezone)
 
@@ -16,7 +18,9 @@ defmodule Family.Analytics do
         on: d.member_id == m.id,
         join: a in App,
         on: s.application_id == a.id,
-        where: m.family_id == ^family_id and s.started_at < ^last and s.ended_at > ^first,
+        where:
+          m.family_id == ^family_id and m.id in subquery(member_ids) and a.family_id == ^family_id and
+            s.started_at < ^last and s.ended_at > ^first,
         select: %{
           id: s.id,
           started_at: s.started_at,
@@ -63,18 +67,24 @@ defmodule Family.Analytics do
     })
   end
 
-  def options(family_id) do
+  def options(%Scope{} = scope) do
+    member_ids = Scope.member_ids(scope)
+
     %{
-      members: Repo.all(from m in Member, where: m.family_id == ^family_id, order_by: m.name),
+      members: Scope.members(scope),
       devices:
+        Repo.all(from d in Device, where: d.member_id in subquery(member_ids), order_by: d.name),
+      apps:
         Repo.all(
-          from d in Device,
-            join: m in Member,
-            on: d.member_id == m.id,
-            where: m.family_id == ^family_id,
-            order_by: d.name
-        ),
-      apps: Repo.all(from a in App, where: a.family_id == ^family_id, order_by: a.name)
+          from a in App,
+            join: s in UsageSession,
+            on: s.application_id == a.id,
+            join: d in Device,
+            on: s.device_id == d.id,
+            where: a.family_id == ^scope.family.id and d.member_id in subquery(member_ids),
+            distinct: true,
+            order_by: a.name
+        )
     }
   end
 

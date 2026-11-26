@@ -70,4 +70,20 @@ defmodule Family.HouseholdsTest do
                timezone: "Europe/Istanbul"
              })
   end
+
+  test "token provisioning cannot change an existing member role" do
+    args = %{
+      slug: "home",
+      member: "Emma",
+      role: "child",
+      platform: "mac",
+      device: "Mac",
+      timezone: "UTC"
+    }
+
+    assert {:ok, first} = Households.provision(args)
+    assert {:error, :role_mismatch} = Households.provision(%{args | role: "parent"})
+    assert Ingestion.authenticate(first.token)
+    assert Repo.get!(Family.Member, first.device.member_id).role == "child"
+  end
 end

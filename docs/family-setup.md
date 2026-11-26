@@ -18,9 +18,11 @@ Run from the repository root:
 python3 scripts/family_init.py
 ```
 
-Open the newly generated `.env` locally and set `DASHBOARD_PASSWORD` to your own
-password of at least 12 characters. Keep `PGPASSWORD` and `SECRET_KEY_BASE` as the
-generated random values. The file is mode 0600 and Git-ignored; do not copy it
+The newly generated `.env` contains a fresh `PROFILE_BOOTSTRAP_PASSWORD` for
+the first adult. Keep it, `PGPASSWORD` and `SECRET_KEY_BASE` private. For an
+existing checkout with the former shared password, run
+`python3 scripts/family_profiles_init.py` once to add a **new** bootstrap secret;
+the previous `DASHBOARD_PASSWORD` no longer authenticates anyone. The file is mode 0600 and Git-ignored; do not copy it
 into issues or screenshots. Re-running the initializer preserves it.
 
 ```sh
@@ -28,7 +30,8 @@ docker compose up --build -d
 docker compose exec dashboard bin/family_dashboard rpc 'Family.Households.seed_demo()'
 ```
 
-Open <http://localhost:4000> and use your household password. The demo is the
+Open <http://localhost:4000> and sign in as **Alex** using
+`PROFILE_BOOTSTRAP_PASSWORD` from your private `.env`. The demo is the
 fictional Morgan family, with Emma and Noah (children), Alex (parent), five
 devices, seven applications and 30 days / 600 synthetic sessions. Re-seeding on
 the same date does not duplicate sessions. Synthetic device records have no
@@ -55,6 +58,49 @@ origin consistently. The container always listens on its internal port 4000.
 Changes to `.env` require `docker compose up -d --force-recreate dashboard`.
 Do not change an existing database's `PGPASSWORD` without also rotating its
 PostgreSQL role password; the initialization variable only applies to a new volume.
+
+## Personal profiles and visibility
+
+![Adult profile management](images/family-adult-profiles.png)
+
+Each member signs in with their unique profile name and personal password.
+Adults see **themselves and all children in their own family**; another adult's
+activity is private. Children see **only themselves**. Device and application
+inventories, hourly charts, totals and session history use the same server-side
+scope; editing a URL or sending a hidden event does not broaden it.
+
+Open **Manage profiles** as an adult to create a Child or Adult profile. Set a
+personal password for the existing demo children Emma and Noah using their
+profile cards. There are no public or default child passwords. Children can
+open **My profile** and change only their own password; they cannot create
+profiles, change roles, or reset anyone else's credentials. Adults can reset
+their own password or a child's, but cannot reset another adult's password.
+
+Passwords use PBKDF2-HMAC-SHA256 with 600,000 iterations and unique random salts.
+PostgreSQL stores salted hashes, not plaintext passwords. A password reset
+revokes that profile's browser sessions immediately. Switching profiles on a
+shared browser revokes the old browser session, including its other live tabs.
+Other devices keep their separate sessions. Login lifetime remains 12 hours.
+
+Bootstrap runs once for the configured household and initializes its first
+existing adult. It uses the new operator-only secret, **never** the former
+shared dashboard password. Later restarts cannot restore it after a personal
+password change. Old shared sessions are invalidated by this upgrade.
+
+For a pre-existing second adult, a new household's first adult, or local
+operator recovery, run:
+
+```sh
+python3 scripts/family_profile.py home Alex parent
+```
+
+This trusted local command prompts without echo, enrolls an existing profile
+(or creates it in an existing family), preserves its role, and revokes its
+old sessions. Use `child` instead of `parent` for a child's profile. The password
+is sent through stdin to a private temporary file in the container, read by the
+running release, and removed; it never appears in command arguments or URLs.
+The command has no HTTP endpoint. An ordinary adult profile does not gain
+access to another adult through this operator-only recovery path.
 
 ## Local Elixir development and tests
 
@@ -177,6 +223,8 @@ reconnecting. Multiple independent collector databases feeding the same token
 are unsupported. If validation rejects a row, diagnose it explicitly; there is
 no silent record dropping or dead-letter deletion.
 
+If this household has no adult profile yet, enroll one with
+`python3 scripts/family_profile.py home Alex parent` first.
 Set `FAMILY_SLUG=home` in `.env` and recreate the dashboard container to view
 this household, then sign in again. Demo records stay in their separate family.
 “Collector data” means ingested intervals, not an assertion that the physical
@@ -242,9 +290,11 @@ scheduler, cloud backup, or automatic data deletion is configured by this slice.
 
 ## Scope and known limits
 
-This is one household dashboard per running instance, with a shared password
-and 12-hour login lifetime, including expiry of connected views. Sign-out
-clears the cookie and disconnects views sharing its session. It is not a
+This is one household dashboard per running instance, with personal adult/child
+accounts and a 12-hour login lifetime, including expiry of connected views.
+Sign-out revokes its server session and disconnects views sharing that session.
+Profile roles are chosen at creation; device token rotation cannot change them.
+It is not a
 production parental-control or account-management system. Do not expose it
 publicly; LAN access requires explicit TLS, access controls and origin changes.
 Reports load the selected bounded date range into memory. Bridge retries favor

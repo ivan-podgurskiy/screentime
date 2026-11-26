@@ -26,7 +26,7 @@ on Phoenix is added to the collector.
 | Domain | Ecto module | Ownership and identity |
 | --- | --- | --- |
 | Family | `Family.Household` | Unique slug, name, IANA timezone, synthetic flag |
-| Member | `Family.Member` | Family FK, explicit name/role; unique family/name |
+| Member | `Family.Member` | Family FK, explicit name/role, salted password hash and credential version; unique family/name |
 | Device | `Family.Device` | Member FK, platform/name, SHA-256 ingestion token hash; unique member/name |
 | Application | `Family.App` | Family FK and unique family/bundle ID; display name/category |
 | UsageSession | `Family.UsageSession` | Device/app FKs, upstream key, UTC start/end; unique device/key |
@@ -71,11 +71,21 @@ and database-side bucketing/preaggregation before broader deployment.
 ## Access and deployment
 
 One configured household per dashboard instance (`FAMILY_SLUG`); the data model
-supports multiple independent households. A shared household password gives a
-signed 12-hour login cookie, with CSRF-protected forms and checks at LiveView
-mount plus a connected-view expiry timer. Sign-out disconnects views sharing
-that login session. There is no public signup, administrator role system or multi-tenant
-account product. API credentials are per device and hashed at rest; redirects
+supports multiple independent households. Every login belongs to a member:
+adults can query self plus children; children can query self only. Other adults'
+usage stays private. `Family.Scope` constrains all analytics, application/device
+inventories, sessions and profile operations. Role comes from PostgreSQL, never
+a client-supplied field. Auth revalidates HTTP and LiveView callbacks against
+the current credential version and a hashed revocable browser session in
+`profile_sessions`. Login expires after 12 hours; switch/logout revokes the
+previous browser session, and password changes revoke the member's sessions.
+Credential mutations lock/revalidate the actor before committing. Personal
+passwords use PBKDF2-HMAC-SHA256 (600,000 iterations, fresh 16-byte salt).
+Bootstrap uses a fresh operator-only secret once, not the legacy shared password.
+Local operator enrollment can recover existing adults without allowing peer
+adults to view or reset each other. CSRF-protected password forms use POST even
+before LiveView connects. Development and Docker use the generated signing key.
+API credentials are per device and hashed at rest; redirects
 are forbidden by the sender. Plain HTTP is accepted by the bridge on loopback
 only; other origins require HTTPS.
 

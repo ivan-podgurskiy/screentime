@@ -58,7 +58,7 @@ try:
         sync_sources(conn, [source], ZoneInfo("UTC"), lookup_country=None)
         assert deliver(path, url, {slug: credential["token"]}) == 1
         day = source.start.date().isoformat()
-        output = rpc(f'family = Family.Repo.get_by!(Family.Household, slug: "{slug}"); report = Family.Analytics.report(family.id, %{{from: ~D[{day}], to: ~D[{day}]}}); IO.puts(Jason.encode!(Map.take(report, [:session_count, :device_seconds])))')
+        output = rpc(f'family = Family.Repo.get_by!(Family.Household, slug: "{slug}"); report = Family.Analytics.report(Family.Scope.for_member(Family.Repo.get_by!(Family.Member, family_id: family.id)),  %{{from: ~D[{day}], to: ~D[{day}]}}); IO.puts(Jason.encode!(Map.take(report, [:session_count, :device_seconds])))')
         report = json.loads(output)
         assert report == {"session_count": 1, "device_seconds": 120.0}, report
         conn.close()

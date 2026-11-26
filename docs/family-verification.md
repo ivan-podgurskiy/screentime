@@ -1,5 +1,30 @@
 # Verification record — 2026-11-26
 
+## Personal-profile update
+
+- `mix precommit`: **55 Phoenix tests passed**, with compile warnings treated as
+  errors, dependency-lock check and formatting. Upstream Python: **109 passed**.
+- Added per-member credentials and database-backed revocable browser sessions.
+  Old shared-password sessions and credentials no longer grant adult access.
+- Adult query scope includes self and children in the same family; child scope
+  includes self only. Members/devices/apps/session history and totals are scoped.
+- Security regressions cover forged URL/event/session role, another adult's
+  privacy, stale actor credentials, reset revocation, profile switch revocation,
+  explicit adult enrollment, private native signing secret and POST fallback.
+- Actual Docker upgrade migrated existing demo history without deleting it;
+  a fresh operator-only secret enrolled Alex once. Subsequent restarts preserved
+  personal credentials. Operator recovery of a second existing adult passed.
+- Browser: Alex shows Alex/Emma/Noah and 92h58m; Emma shows only Emma and 36h56m.
+  Forged member ID did not broaden her report. Her profile page has no create
+  form. A second-tab child login replaced an open adult view with the child.
+- Mobile profile width 390px equals viewport width. Without JavaScript, the
+  password form submitted POST `/profiles`, with no password in its URL.
+- Synthetic importer → bridge → PostgreSQL smoke still passes with scoped
+  analytics. Physical Mac/iPhone and live Home Assistant remain unverified.
+
+The remaining sections record the initial vertical-slice verification.
+
+
 ## First working vertical slice
 
 - Upstream baseline before changes: **95 Python tests passed**.

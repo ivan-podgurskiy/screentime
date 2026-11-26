@@ -12,7 +12,10 @@ config :family_dashboard, Family.Repo,
 if config_env() != :test do
   config :family_dashboard,
     family_slug: System.get_env("FAMILY_SLUG", "demo"),
-    dashboard_password: System.get_env("DASHBOARD_PASSWORD")
+    profile_bootstrap_password: System.get_env("PROFILE_BOOTSTRAP_PASSWORD")
+
+  config :family_dashboard, FamilyWeb.Endpoint,
+    secret_key_base: System.fetch_env!("SECRET_KEY_BASE")
 end
 
 if config_env() == :prod do

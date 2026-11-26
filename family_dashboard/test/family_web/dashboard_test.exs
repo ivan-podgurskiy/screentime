@@ -6,14 +6,32 @@ defmodule FamilyWeb.DashboardTest do
   setup do
     family = household()
     child = member(family, "Emma")
+
+    Family.Repo.insert!(%Family.Member{
+      family_id: family.id,
+      name: "Alex",
+      role: "parent",
+      password_hash: Family.Accounts.hash_password("test-password")
+    })
+
     {device, token} = device(child, "Emma's Mac")
     Family.Ingestion.ingest(Family.Ingestion.authenticate(token), batch())
     %{family: family, child: child, device: device}
   end
 
   defp signed_in(conn) do
+    actor = Family.Repo.get_by!(Family.Member, name: "Alex")
+
+    {:ok, token} = Family.Accounts.start_session(actor)
+
     conn
-    |> init_test_session(%{authenticated_at: System.system_time(:second), family_slug: "test"})
+    |> init_test_session(%{
+      authenticated_at: System.system_time(:second),
+      family_slug: "test",
+      session_id: token,
+      member_id: actor.id,
+      auth_version: actor.auth_version
+    })
   end
 
   test "dashboard requires login", %{conn: conn} do
@@ -21,13 +39,13 @@ defmodule FamilyWeb.DashboardTest do
   end
 
   test "wrong password cannot create an authenticated session", %{conn: conn} do
-    conn = post(conn, "/login", %{"password" => "wrong"})
-    assert html_response(conn, 401) =~ "Password did not match"
+    conn = post(conn, "/login", %{"name" => "Alex", "password" => "wrong"})
+    assert html_response(conn, 401) =~ "Name or password did not match"
     refute get_session(conn, :authenticated_at)
   end
 
   test "valid password signs in and logout removes access", %{conn: conn} do
-    conn = post(conn, "/login", %{"password" => "test-password"})
+    conn = post(conn, "/login", %{"name" => "Alex", "password" => "test-password"})
     assert redirected_to(conn) == "/"
     assert get_session(conn, :family_slug) == "test"
     conn = conn |> recycle() |> delete("/logout")
@@ -37,11 +55,7 @@ defmodule FamilyWeb.DashboardTest do
 
   test "expired sessions cannot mount LiveView", %{conn: conn} do
     conn =
-      conn
-      |> init_test_session(%{
-        authenticated_at: System.system_time(:second) - 50_000,
-        family_slug: "test"
-      })
+      signed_in(conn) |> put_session(:authenticated_at, System.system_time(:second) - 50_000)
 
     assert conn |> get("/") |> redirected_to() == "/login"
   end

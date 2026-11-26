@@ -6,6 +6,7 @@ defmodule Family.Household do
     field :slug, :string
     field :timezone, :string, default: "UTC"
     field :demo, :boolean, default: false
+    field :profiles_initialized_at, :utc_datetime_usec
     has_many :members, Family.Member, foreign_key: :family_id
     timestamps(type: :utc_datetime_usec)
   end
@@ -17,6 +18,8 @@ defmodule Family.Member do
   schema "members" do
     field :name, :string
     field :role, :string, default: "child"
+    field :password_hash, :binary, redact: true
+    field :auth_version, :integer, default: 1
     belongs_to :family, Family.Household
     has_many :devices, Family.Device
     timestamps(type: :utc_datetime_usec)

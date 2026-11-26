@@ -30,11 +30,12 @@ defmodule Family.Households do
         if family.timezone != args.timezone, do: Repo.rollback(:timezone_mismatch)
 
         Repo.insert!(%Member{family_id: family.id, name: args.member, role: role},
-          on_conflict: {:replace, [:role, :updated_at]},
+          on_conflict: :nothing,
           conflict_target: [:family_id, :name]
         )
 
         member = Repo.get_by!(Member, family_id: family.id, name: args.member)
+        if member.role != role, do: Repo.rollback(:role_mismatch)
         token = :crypto.strong_rand_bytes(32) |> Base.url_encode64(padding: false)
 
         device =
@@ -161,6 +162,7 @@ defmodule Family.Households do
         :ok
       end)
 
+    Family.Accounts.bootstrap()
     :ok
   end
 end

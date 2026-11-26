@@ -44,3 +44,6 @@ dist/
 
 # Landing page build (scripts/build_site.sh)
 _site/
+
+# Family delivery locks and local validation artifacts
+*.family-bridge.lock

@@ -1,0 +1,39 @@
+name: Family prototype
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: family
+          POSTGRES_PASSWORD: family-test-only
+          POSTGRES_DB: family
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U family -d family"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: "5432"
+      PGUSER: family
+      PGPASSWORD: family-test-only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.13"
+      - run: uv sync --locked --group dev
+      - run: uv run pytest -q
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: "27.3"
+          elixir-version: "1.18.3"
+      - run: mix deps.get --check-locked
+        working-directory: family_dashboard
+      - run: mix format --check-formatted
+        working-directory: family_dashboard
+      - run: mix test --warnings-as-errors
+        working-directory: family_dashboard
+      - run: docker build -t family-prototype family_dashboard

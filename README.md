@@ -1,3 +1,28 @@
+# Family Screen Time Analytics prototype
+
+A local-first Phoenix LiveView + PostgreSQL dashboard, built on this existing
+fork of [nichtlegacy/screentime](https://github.com/nichtlegacy/screentime).
+The original macOS collector, MIT license, copyright, third-party notices and
+upstream history are preserved. Original project documentation continues below.
+
+- [Run the prototype and connect authorized devices](docs/family-setup.md)
+- [Upstream architecture, license, limits and physical-device validation](docs/family-upstream-audit.md)
+- [Family model, ingestion contract and analytics semantics](docs/family-architecture.md)
+- [Executed tests and browser/collection verification record](docs/family-verification.md)
+
+**Collection validation is blocked:** macOS denied access to both knowledgeC
+and synced iPhone Biome stores on the development host. The working dashboard
+uses explicitly labeled synthetic data; separate child Apple Accounts are not
+assumed accessible. Complete the documented physical-device gate before
+expanding real collection. No Apple security permissions are bypassed.
+
+Quick start: `python3 scripts/family_init.py`, set a household password in the
+private `.env`, run `docker compose up --build -d`, then
+`docker compose exec dashboard bin/family_dashboard rpc 'Family.Households.seed_demo()'`.
+Open <http://localhost:4000>. See the setup guide for full requirements and tests.
+
+---
+
 <div align="center">
 
 <img src=".github/images/brand/logo.svg" width="80" height="80" alt="Screen Time Exporter logo: a 24-hour dial with the midnight-to-six quarter lit and three bars of use.">
